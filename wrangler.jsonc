@@ -1,4 +1,4 @@
-// Cloudflare: import this repo under Workers & Pages and press Deploy; every push to main then deploys
+// Cloudflare Worker with static files only. Never rename it: listening places are tied to its address
 {
   "name": "kamali-player",
   "compatibility_date": "2026-12-01",
