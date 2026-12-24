@@ -1,4 +1,0 @@
-# Netlify reads this by itself: every push to main builds dist/ and publishes it
-[build]
-  command = "python3 tools/dist.py dist"
-  publish = "dist"
