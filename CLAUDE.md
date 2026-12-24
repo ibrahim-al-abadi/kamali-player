@@ -12,7 +12,7 @@ Plays Sheikh Said El Kamali's lessons. Static, no framework, RTL Arabic. The own
 - `python3 tools/dist.py` makes dist/ and stamps sw.js with a hash, which is what makes phones fetch a new version.
 
 ## Deploy
-- Netlify, linked to this repo, runs netlify.toml on every push to main.
+- Two hosts are prepared: netlify.toml (the Netlify site kamali-player exists, deployed by hand) and wrangler.jsonc (Cloudflare, by importing this repo). Both run tools/dist.py.
 
 ## Look the owner chose
 - Turntable on cream, plain sleeves, IBM Plex Sans Arabic, no ornament. The arm shows the place in the episode.

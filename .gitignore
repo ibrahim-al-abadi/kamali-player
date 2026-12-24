@@ -3,3 +3,5 @@ dist.zip
 .DS_Store
 __pycache__/
 .netlify
+.wrangler/
+node_modules/
