@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fdfaf0">
+<meta name="description" content="مشغّل صوتي مرتب لدروس الشيخ سعيد الكملي">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="الكملي">
+<title>الكملي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<!--SPLASH-->
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="splash/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3)" href="splash/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3)" href="splash/1320x2868.png">
+<link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+
+<div id="dock">
+<div id="mini" hidden>
+  <button id="mopen" aria-label="افتح المشغّل"><span id="mart"></span><span class="tx"><b id="mt"></b><small id="ms"></small></span></button>
+  <button id="mpp" class="ib" aria-label="تشغيل"></button>
+  <i id="mbar"></i>
+</div>
+<nav id="tabs" aria-label="الأقسام">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 1 16 0v5a2.500 2.500 0 0 1-2.500 2.500H15V13h3a6 6 0 0 0-12 0h3v7.500H6.500A2.500 2.500 0 0 1 4 18z"/></svg>استمع</a>
+  <a href="#search" data-tab="search"><svg viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 1 0 4.600 13.400l4.300 4.300 1.400-1.400-4.300-4.300A7.500 7.500 0 0 0 10.500 3zm0 2a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z"/></svg>ابحث</a>
+  <a href="#me" data-tab="me"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm0 2.300a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400z"/></svg>تقدّمي</a>
+</nav>
+</div>
+
+<section id="sheet" role="dialog" aria-modal="true" aria-label="المشغّل" inert><div class="in">
+  <header id="grab"><button id="down" class="ib" aria-label="إغلاق المشغّل"><svg viewBox="0 0 24 24"><path d="m12 16.500-8-8L5.500 7l6.500 6.500L18.500 7 20 8.500z"/></svg></button><button id="goto"></button><button id="fin" class="ib" aria-pressed="false" aria-label="علّم الحلقة كمنتهية"><svg viewBox="0 0 24 24"><path d="M9.500 17.500 4 12l1.500-1.500 4 4 9-9L20 7z"/></svg></button></header>
+  <div id="stage"></div>
+  <div class="deck">
+    <div class="ttl"><p id="ps"></p><h2 id="pt"></h2></div>
+    <div class="seek num"><input id="rng" type="range" min="0" max="100" step="1" value="0" aria-label="موضع التشغيل"><div><span id="cur">0:00</span><span id="dur">0:00</span></div></div>
+    <div class="ctl">
+      <button id="b15" class="ib skip" aria-label="رجوع 15 ثانية"><svg viewBox="0 0 24 24"><path d="M12 4V.8L7 5l5 4.200V6a7 7 0 1 1-7 7H3a9 9 0 1 0 9-9z"/></svg><span>15</span></button>
+      <button id="prev" class="ib" aria-label="الحلقة السابقة"><svg viewBox="0 0 24 24"><path d="M5 5h2.500v14H5zM20 5v14L9 12z"/></svg></button>
+      <button id="pp" class="pp" aria-label="تشغيل"></button>
+      <button id="next" class="ib" aria-label="الحلقة التالية"><svg viewBox="0 0 24 24"><path d="M16.500 5H19v14h-2.500zM4 5v14l11-7z"/></svg></button>
+      <button id="f15" class="ib skip" aria-label="تقديم 15 ثانية"><svg viewBox="0 0 24 24"><path d="M12 4V.8L17 5l-5 4.200V6a7 7 0 1 0 7 7h2a9 9 0 1 1-9-9z"/></svg><span>15</span></button>
+    </div>
+  </div>
+  <div class="util">
+      <button id="speed" aria-label="سرعة التشغيل"></button>
+      <button id="sleep" aria-label="مؤقت النوم"></button>
+      <button id="list"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>الحلقات</button>
+    </div>
+</div></section>
+
+<div id="screen" hidden></div>
+<p id="msg" role="status" hidden></p>
+
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">أوقف الصوت بعد</h2><div class="g three">
+  <button data-m="10"><b>10</b>دقائق</button><button data-m="20"><b>20</b>دقيقة</button><button data-m="30"><b>30</b>دقيقة</button><button data-m="45"><b>45</b>دقيقة</button><button data-m="60"><b>60</b>دقيقة</button><button data-m="90"><b>90</b>دقيقة</button>
+  <button class="w" data-m="end">عند نهاية هذه الحلقة</button><button class="w" data-m="0" id="notimer">ألغِ المؤقت</button></div></dialog>
+<dialog id="spd" aria-labelledby="sh"><h2 id="sh">سرعة التشغيل</h2><div class="g three" id="rates"></div></dialog>
+<dialog id="bak" aria-labelledby="bh"><h2 id="bh">نقل التقدّم</h2><p class="mut">انسخ الرمز من جهازك القديم والصقه هنا في الجديد. يُدمج مع ما لديك، ويبقى الأحدث لكل حلقة.</p>
+  <textarea id="code" rows="4" dir="ltr" aria-label="رمز التقدّم" spellcheck="false"></textarea><p id="bmsg" role="status"></p><div class="g"><button id="bcopy">انسخ رمزي</button><button id="bput">استعد من الرمز</button></div></dialog>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
