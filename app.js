@@ -22,6 +22,20 @@ const isYT = e => !e.v.startsWith('ia:'), numOf = (e, i) => e.n || i + 1;
 const audioUrl = e => 'https://archive.org/download/' + e.a.split('/').map(encodeURIComponent).join('/');
 const isDone = e => !!prog[e.v]?.done;
 
+/* Someone is putting the whole channel on archive.org as mp3, newest first. Once a day the phone asks which of the
+   episodes still marked "video" have arrived and plays those as audio from then on. Same episode key, so places stay. */
+const NEWA = 'kamali.audio.v1', SRC = 'saeed-alkamli-videos', extra = load(NEWA);
+const adopt = () => { for (const v in extra.m) { const e = byV.get(v)?.e; if (e && !e.a) e.a = SRC + '/' + extra.m[v]; } };
+adopt();
+async function lookForAudio() {
+  if (Date.now() - (extra.ts || 0) < 20 * 36e5 || !PROGRAMS.some(p => p.eps.some(e => !e.a))) return;
+  const {result} = await (await fetch(`https://archive.org/metadata/${SRC}/files`)).json(), m = {}; if (!Array.isArray(result)) return;
+  for (const f of result) { const v = f.name?.match(/^mp3\/\d+ ([\w-]{11}) \[.*\.mp3$/)?.[1], e = byV.get(v)?.e; if (e && (!e.a || extra.m?.[v]) && Math.abs(f.length - e.d) <= 5) m[v] = f.name; }
+  const n = Object.keys(m).filter(v => !byV.get(v).e.a).length; extra.m = m; extra.ts = Date.now();
+  try { localStorage.setItem(NEWA, JSON.stringify(extra)); } catch {}
+  adopt(); if (n && tab() !== 'search') { const y = scrollY; render(); scrollTo(0, y); }
+}
+
 /* ---------- views ---------- */
 let q = '', cat = '';
 const CLIPS = 'مقاطع قصيرة', CATS = [...new Set(PROGRAMS.map(p => p.cat))];
@@ -82,7 +96,7 @@ function me() {
   return `<div class="page"><h1>تقدّمي</h1><div class="big num"><div><b>${fin}</b>${fin > 2 && fin < 11 ? 'حلقات' : 'حلقة'} أنهيتها</div><div><b>${secs < 3600 ? Math.round(secs / 60) : Math.floor(secs / 3600)}</b>${secs < 3600 ? 'دقيقة' : 'ساعة'} استماع</div></div>
     ${ps.length ? `<h2>أسطواناتك</h2><div class="wall">${ps.map(p => album(p, true)).join('')}</div>` : '<p class="mut">تظهر هنا البرامج التي بدأتها.</p>'}
     <button class="line" data-night aria-pressed="${!!set.night}">${set.night ? 'الوضع النهاري' : 'الوضع الليلي'}</button><button class="line" data-bak>نقل التقدّم إلى جهاز آخر</button>
-    <p class="mut foot">الحلقات ملفات صوتية من أرشيف الإنترنت، وتعمل والشاشة مغلقة. أما المعلّمة بكلمة «فيديو» فمن يوتيوب، ويوقفها الآيفون عند قفل الشاشة. التطبيق شخصي وغير رسمي.</p></div>`;
+    <p class="mut foot">الحلقات ملفات صوتية من أرشيف الإنترنت، وتعمل والشاشة مغلقة. أما المعلّمة بكلمة «فيديو» فمن يوتيوب، ويوقفها الآيفون عند قفل الشاشة. ويبحث التطبيق كل يوم عن نسخ صوتية لها. التطبيق شخصي وغير رسمي.</p></div>`;
 }
 function render() {
   const p = route(), app = $('app'), t = tab();
@@ -217,7 +231,10 @@ function face() { // everything that names the current episode
 function stage() {
   const yt = engine === YTE; $('screen').hidden = !yt; $('stage').innerHTML = yt ? '<div class="room"></div>' : table(now.p, numOf(now.e, now.i)); place();
 }
-const beside = n => { const l = shown(now.p), k = l.indexOf(now.e); return k < 0 ? now.p.eps[now.i + n] : l[k + n]; };
+const beside = n => { // behind a locked screen only audio can start, so a video episode is passed over (and stays unheard in the list)
+  let l = shown(now.p), k = l.indexOf(now.e); if (k < 0) { l = now.p.eps; k = now.i; }
+  do k += n; while (document.hidden && l[k] && !l[k].a); return l[k];
+};
 const edges = () => { if (!now) return; $('prev').disabled = !beside(-1); $('next').disabled = !beside(1); };
 const finState = () => $('fin').setAttribute('aria-pressed', !!prog[now.e.v]?.done);
 function start(at) { engine.vol(1); engine.open(now.e, at).catch(() => { engine = null; wait(false); say('تعذّر الاتصال بيوتيوب. تحقق من الإنترنت ثم اضغط زر التشغيل.'); }); }
@@ -265,7 +282,7 @@ function tick() {
   paint(s.t, s.d); if (Date.now() - lastSave > 3000) { lastSave = Date.now(); save(); refreshRow(now.e.v); heroState(); position(s); }
 }
 setInterval(tick, 500);
-addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => document.hidden && save());
+addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => document.hidden ? save() : edges());
 
 $('pp').onclick = $('mpp').onclick = toggle; $('b15').onclick = () => seek((engine?.time() || now.at) - 15); $('f15').onclick = () => seek((engine?.time() || now.at) + 15);
 $('prev').onclick = () => { const e = beside(-1); e && play(e.v); }; $('next').onclick = () => { const e = beside(1); e && play(e.v); };
@@ -351,5 +368,6 @@ function reopen() { // the last episode, paused at its place
   if (!byV.has(set.last)) return; const x = byV.get(set.last); now = {...x, armed: false, at: resumeAt(x.e)}; face();
 }
 reopen(); render(); if (route()?.eps.some(e => !e.a)) ytLoad().catch(() => {});
+setTimeout(() => lookForAudio().catch(() => {}), 4000);
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

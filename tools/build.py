@@ -9,7 +9,7 @@ ITEMS = '''char7.elmowata2 sera-saeed-kumaly MatneAlBachar FiRihabRamadan way_21
 MohadarateSaidAlKamali SaidAlKamaliKhotab saed-kamli_qrtoba-audio-series-2341 saed-kamli_qrtoba-audio-series-2342
 saed-kamli_qrtoba-audio-series-2345 saed-kamli_qrtoba-audio-series-2346 saed-kamli_qrtoba-audio-series-2347
 saed-kamli_qrtoba-audio-series-2352 saed-kamli_qrtoba-audio-scholar-65-misc said-alkamaly al-mowataa_Mix al-mowataa_Men saidalkamli 2Low0
-moharram1000_gmail_20171116_1324 moharram1000_gmail_4_201711 way_520'''.split()
+saeed-alkamli-videos moharram1000_gmail_20171116_1324 moharram1000_gmail_4_201711 way_520'''.split()
 if '--fetch' in sys.argv:
     os.makedirs(C + '/ia', exist_ok=True)
     with open(C + '/videos.json', 'w') as f:
@@ -37,7 +37,11 @@ IA = {i: [f for f in json.load(open(f'{C}/ia/{i}.json'))['files'] if f['name'].l
 
 # archive.org copies of channel videos: same YouTube id in the file name or same title, and in both cases the same length
 key = lambda t: re.sub(r'[\W_]', '', n(t))
-AUD, bt = {}, collections.defaultdict(list)
+# more.json: copies under another title, checked by hand (same talk, same length)
+AUD, bt = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'more.json'))), collections.defaultdict(list)
+for f in IA['saeed-alkamli-videos']:  # the channel itself as mp3, newest first and still growing: "mp3/0004 <YouTube id> [title].mp3"
+    m = re.match(r'mp3/\d+ ([\w-]{11}) \[', f['name'])
+    if m and m[1] in Y and abs(Y[m[1]]['duration'] - sec(f.get('length'))) <= 5: AUD[m[1]] = f"saeed-alkamli-videos/{f['name']}"
 for i, fs in IA.items():
     for f in fs:
         s, stem = sec(f.get('length')), f['name'][:-4]
