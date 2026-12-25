@@ -1,4 +1,4 @@
-# Kamali player: a PWA for the owner's iPhone
+# مجالس (Majalis, first called الكملي): a PWA for the owner's iPhone
 
 Plays the lessons of Sheikh Said El Kamali and the connected series of Saleh Al-Maghamsi, Mohammed Rateb al-Nabulsi, Muhammad Metwalli al-Sha'rawi and Ayman Abdel Rahim; more may follow. Static, no framework, RTL Arabic. The owner writes Arabic. This repository is public.
 

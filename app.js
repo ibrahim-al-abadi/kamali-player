@@ -122,7 +122,7 @@ function render() {
   } else if (t === 'me') app.innerHTML = me();
   else { app.innerHTML = home().h; heroState(); }
   mid();
-  document.title = p ? p.title : 'الكملي'; tint();
+  document.title = p ? p.title : 'مجالس'; tint();
 }
 // Night look: chosen by hand, or on while the sleep timer runs.
 function tint() {
