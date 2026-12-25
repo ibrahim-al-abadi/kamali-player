@@ -1,12 +1,15 @@
 'use strict';
 /* The look: every programme is a record with its own label colour, in a plain sleeve that carries its title.
    On the turntable the arm stands where the needle would be: it moves from the rim to the label as the episode advances. */
+// The sheikhs, in the order of the switch on the first screen. A programme names its own in `by`; the first is meant when it has none.
+const SHEIKHS = [{id: 'kamali', name: 'سعيد الكملي', first: 'sira'}, {id: 'maghamsi', name: 'صالح المغامسي', first: 'mg-durus'}];
+const byOf = p => SHEIKHS.find(s => s.id === p.by) || SHEIKHS[0];
 const LABELS = [['#d93f24', '#fff'], ['#e3a92b', '#161616'], ['#2450a8', '#fff'], ['#eab2aa', '#161616'], ['#1f6a70', '#fff'], ['#d9c7a0', '#161616'], ['#7c2230', '#fff'], ['#9cc6de', '#161616']];
 const styleOf = p => { const [c, i] = LABELS[p.id === 'sira' ? 0 : (PROGRAMS.indexOf(p) * 3 + 2) % 8]; return {c, i}; };
 const paintOf = p => { const s = styleOf(p); return `--c:${s.c};--i:${s.i}`; };
 
 const disc = p => `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#141414"/><g fill="none" stroke="#303030" stroke-width=".7">${[45, 40.500, 36, 31.500, 27].map(r => `<circle cx="50" cy="50" r="${r}"/>`).join('')}</g><path d="M50 50 22 10A49 49 0 0 1 39 3zM50 50l28 40a49 49 0 0 1-17 7z" fill="#fff" fill-opacity=".1"/><circle cx="50" cy="50" r="20" fill="${styleOf(p).c}"/><circle cx="50" cy="50" r="2.200" fill="#fdfaf0"/></svg>`;
-const sleeve = p => `<span class="slv" style="${paintOf(p)}">${disc(p)}<span class="card"><b>${esc(p.title)}</b><i>سعيد الكملي</i></span></span>`;
+const sleeve = p => `<span class="slv" style="${paintOf(p)}">${disc(p)}<span class="card"><b>${esc(p.title)}</b><i>${esc(byOf(p).name)}</i></span></span>`;
 
 // Turntable units: the record has radius 1 and its centre at 0,0
 const PIVOT = [.86, -.98], ARM = 1.45, REST = -6;

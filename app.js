@@ -1,5 +1,5 @@
 'use strict';
-/* PROGRAMS (data.js): [{id,title,cat,desc,topics:[],eps:[{v:key,t:title,d:seconds,a?:'item/file' on archive.org,
+/* PROGRAMS (data.js, then maghamsi.js adds its own): [{id,by?:sheikh,title,cat,desc,topics:[],eps:[{v:key,t:title,d:seconds,a?:'item/file' on archive.org,
    n?:original number,s?:section}]}]
    v is a YouTube id, or 'ia:item/file' when the episode exists only on archive.org.
    Progress is stored per video id, so regrouping programs later never loses it. Never rename KEY. */
@@ -20,6 +20,7 @@ const norm = s => s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا
 const byV = new Map(); PROGRAMS.forEach(p => p.eps.forEach((e, i) => byV.set(e.v, {p, e, i})));
 const isYT = e => !e.v.startsWith('ia:'), numOf = (e, i) => e.n || i + 1;
 const audioUrl = e => 'https://archive.org/download/' + e.a.split('/').map(encodeURIComponent).join('/');
+const snd = e => !!e.a && !/\.mp4$/i.test(e.a); // plays behind a locked screen: an iPhone stops anything that carries a picture, an mp4 too
 const isDone = e => !!prog[e.v]?.done;
 
 /* Someone is putting the whole channel on archive.org as mp3, newest first. Once a day the phone asks which of the
@@ -37,8 +38,10 @@ async function lookForAudio() {
 }
 
 /* ---------- views ---------- */
-let q = '', cat = '';
-const CLIPS = 'مقاطع قصيرة', CATS = [...new Set(PROGRAMS.map(p => p.cat))];
+let q = '', cat = '', who = ''; // who: the sheikh a search is limited to
+const CLIPS = 'مقاطع قصيرة', mine = id => PROGRAMS.filter(p => !id || byOf(p).id === id), catsOf = id => [...new Set(mine(id).map(p => p.cat))];
+const chosen = () => SHEIKHS.find(s => s.id === set.by) || SHEIKHS[0];
+const pick = (on, all) => `<div class="who" role="group" aria-label="الشيخ">${[...(all ? [{id: '', name: 'الكل'}] : []), ...SHEIKHS].map(s => `<button data-by="${s.id}" aria-pressed="${s.id === on}">${esc(s.name)}</button>`).join('')}</div>`;
 const route = () => { const m = location.hash.match(/^#p-(.+)$/); return m && PROGRAMS.find(p => p.id === decodeURIComponent(m[1])); };
 const tab = () => ['search', 'me'].find(t => location.hash === '#' + t) || 'home';
 const doneIn = p => p.eps.filter(isDone).length, isClip = p => p.cat === CLIPS;
@@ -50,12 +53,13 @@ function album(p, track) {
   return `<a class="alb ${single ? 'single' : ''} ${all ? 'all' : ''} ${now?.p === p ? 'cur' : ''}" href="#p-${esc(p.id)}" data-p="${esc(p.id)}">${single ? disc(p) + `<b>${esc(p.title)}</b>` : sleeve(p)}
     <small class="num">${all ? 'أنهيته' : d ? `أنهيت ${d} من ${n}` : count(n)}</small>${track ? `<span class="track"><i style="width:${d / n * 100}%"></i></span>` : ''}</a>`;
 }
-const rowOf = p => `<a class="row" href="#p-${esc(p.id)}" data-p="${esc(p.id)}">${disc(p)}<span><b>${esc(p.title)}</b><small>${esc(p.desc)}</small></span></a>`;
+const tag = p => who ? '' : esc(byOf(p).name) + ' · ';
+const rowOf = p => `<a class="row" href="#p-${esc(p.id)}" data-p="${esc(p.id)}">${disc(p)}<span><b>${esc(p.title)}</b><small>${tag(p)}${esc(p.desc)}</small></span></a>`;
 function epRow({p, e, i}, other) { // other: listed outside its programme, so show its cover
   const s = prog[e.v] || {}, dur = s.d || e.d || 0, on = now && now.e.v === e.v;
   const sub = s.p > 0 ? `وصلت ${fmt(s.p)} من ${fmt(dur)}` : s.done ? `أنهيتها · ${fmt(dur)}` : fmt(dur);
   return `<li class="ep ${s.done ? 'done' : ''} ${on ? 'now' : ''} ${other ? 'cvd' : ''}" data-row="${esc(e.v)}"><button class="play" data-v="${esc(e.v)}"><span class="n num">${other ? disc(p) : on ? '<span class="eq"><i></i><i></i><i></i></span>' : numOf(e, i)}</span>
-    <span class="body"><span class="t">${esc(e.t)}</span>${other ? `<span class="mut">${esc(p.title)}</span>` : ''}<span class="mut num">${sub}${e.a ? '' : '<span class="vid">فيديو</span>'}</span>
+    <span class="body"><span class="t">${esc(e.t)}</span>${other ? `<span class="mut">${tab() === 'search' && !route() ? tag(p) : ''}${esc(p.title)}</span>` : ''}<span class="mut num">${sub}${snd(e) ? '' : '<span class="vid">فيديو</span>'}</span>
     ${s.p > 0 && dur ? `<span class="track"><i style="width:${Math.min(100, s.p/dur*100)}%"></i></span>` : ''}</span></button>
     <button class="mark" data-mark="${esc(e.v)}" aria-pressed="${!!s.done}" aria-label="علّمها كمنتهية">${ICON.tick}</button></li>`;
 }
@@ -64,13 +68,13 @@ const standalone = navigator.standalone || matchMedia('(display-mode:standalone)
 const iphone = /iPhone|iPad/.test(navigator.userAgent);
 
 function home() {
-  const rec = recent(), first = PROGRAMS.find(p => p.id === 'sira') || PROGRAMS[0], x = now || rec[0] || byV.get(nextUp(first).v);
+  const by = chosen(), rec = recent().filter(r => byOf(r.p) === by), first = PROGRAMS.find(p => p.id === by.first), x = (now && byOf(now.p) === by ? now : 0) || rec[0] || byV.get(nextUp(first).v);
   const more = rec.filter(r => r.e !== x.e).slice(0, 5);
-  return {x, h: `<section class="hero" id="hero"><div class="who">دروس الشيخ سعيد الكملي</div>${table(x.p, numOf(x.e, x.i))}<div class="bt"><p>${esc(x.p.title)} · الحلقة ${numOf(x.e, x.i)}</p><h1>${esc(x.e.t)}</h1>
+  return {x, h: `<section class="hero" id="hero">${pick(by.id)}${table(x.p, numOf(x.e, x.i))}<div class="bt"><p>${esc(x.p.title)} · الحلقة ${numOf(x.e, x.i)}</p><h1>${esc(x.e.t)}</h1>
       <button class="pill num" data-hero="${esc(x.e.v)}"></button></div></section>
     ${!standalone && iphone && !set.tip ? `<div class="tip"><b>اجعلها تطبيقًا على شاشتك</b><p class="mut">من سفاري: زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية». ابدأ الاستماع من الأيقونة، فتقدّمك يُحفظ فيها.</p><button data-tip>فهمت</button></div>` : ''}
     ${more.length ? `<h2>أكمل الاستماع</h2><ul class="list">${more.map(r => epRow(r, true)).join('')}</ul>` : ''}
-    ${CATS.map(c => `<h2>${esc(c)}</h2><div class="shelf">${PROGRAMS.filter(p => p.cat === c).map(p => album(p)).join('')}</div>`).join('')}`};
+    ${catsOf(by.id).map(c => { const l = mine(by.id).filter(p => p.cat === c); return `<h2>${esc(c)}${l.length > 6 ? `<button class="num" data-all="${esc(c)}">الكل ${l.length}</button>` : ''}</h2><div class="shelf">${l.map(p => album(p)).join('')}</div>`; }).join('')}`};
 }
 function heroState() { // the hero follows the player without rebuilding the page
   const b = document.querySelector('[data-hero]'); if (!b) return; const x = byV.get(b.dataset.hero), s = prog[x.e.v] || {}, on = now?.e === x.e && playing;
@@ -79,11 +83,11 @@ function heroState() { // the hero follows the player without rebuilding the pag
 }
 function results() {
   const words = norm(q).split(/\s+/).filter(Boolean), hit = s => words.every(w => norm(s).includes(w));
-  const ps = PROGRAMS.filter(p => (!cat || p.cat === cat) && (!words.length || hit(p.title + ' ' + p.desc)));
-  if (!words.length && !cat) return `<div class="cats">${CATS.map((c, k) => { const p = PROGRAMS.filter(p => p.cat === c)[k % 2]; return `<button data-cat="${esc(c)}" style="${paintOf(p)}">${disc(p)}<span>${esc(c)}</span></button>`; }).join('')}</div>`;
-  let h = cat ? `<div class="chips"><button class="on" data-cat="">${esc(cat)} ×</button></div>` : '';
+  const ps = mine(who).filter(p => (!cat || p.cat === cat) && (!words.length || hit(p.title + ' ' + p.desc)));
+  if (!words.length && !cat) return pick(who, true) + `<div class="cats">${catsOf(who).map((c, k) => { const l = mine(who).filter(p => p.cat === c), p = l[k % 2] || l[0]; return `<button data-cat="${esc(c)}" style="${paintOf(p)}">${disc(p)}<span>${esc(c)}</span></button>`; }).join('')}</div>`;
+  let h = pick(who, true) + (cat ? `<div class="chips"><button class="on" data-cat="">${esc(cat)} ×</button></div>` : '');
   if (!words.length) return h + ps.map(rowOf).join('');
-  const es = [...byV.values()].filter(x => (!cat || x.p.cat === cat) && hit(x.e.t));
+  const es = [...byV.values()].filter(x => (!who || byOf(x.p).id === who) && (!cat || x.p.cat === cat) && hit(x.e.t));
   if (ps.length) h += `<h2>البرامج</h2>${ps.map(rowOf).join('')}`;
   if (es.length) h += `<h2>الحلقات</h2><ul class="list">${es.slice(0, 60).map(x => epRow(x, true)).join('')}</ul>`;
   if (es.length > 60) h += `<p class="mut num">يظهر أول 60 من ${es.length}. أضف كلمة لتضييق البحث.</p>`;
@@ -96,13 +100,13 @@ function me() {
   return `<div class="page"><h1>تقدّمي</h1><div class="big num"><div><b>${fin}</b>${fin > 2 && fin < 11 ? 'حلقات' : 'حلقة'} أنهيتها</div><div><b>${secs < 3600 ? Math.round(secs / 60) : Math.floor(secs / 3600)}</b>${secs < 3600 ? 'دقيقة' : 'ساعة'} استماع</div></div>
     ${ps.length ? `<h2>أسطواناتك</h2><div class="wall">${ps.map(p => album(p, true)).join('')}</div>` : '<p class="mut">تظهر هنا البرامج التي بدأتها.</p>'}
     <button class="line" data-night aria-pressed="${!!set.night}">${set.night ? 'الوضع النهاري' : 'الوضع الليلي'}</button><button class="line" data-bak>نقل التقدّم إلى جهاز آخر</button>
-    <p class="mut foot">الحلقات ملفات صوتية من أرشيف الإنترنت، وتعمل والشاشة مغلقة. أما المعلّمة بكلمة «فيديو» فمن يوتيوب، ويوقفها الآيفون عند قفل الشاشة. ويبحث التطبيق كل يوم عن نسخ صوتية لها. التطبيق شخصي وغير رسمي.</p></div>`;
+    <p class="mut foot">الحلقات ملفات صوتية من أرشيف الإنترنت، وتعمل والشاشة مغلقة. أما المعلّمة بكلمة «فيديو» فيوقفها الآيفون عند قفل الشاشة، ومعظمها من يوتيوب. ويبحث التطبيق كل يوم عن نسخ صوتية لدروس الشيخ الكملي منها. التطبيق شخصي وغير رسمي.</p></div>`;
 }
 function render() {
   const p = route(), app = $('app'), t = tab();
   document.querySelectorAll('#tabs a').forEach(a => { const on = !p && a.dataset.tab === t; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (p) {
-    const nx = nextUp(p), s = prog[nx.v], no = numOf(nx, p.eps.indexOf(nx)), n = p.eps.length, au = p.eps.filter(e => e.a).length;
+    const nx = nextUp(p), s = prog[nx.v], no = numOf(nx, p.eps.indexOf(nx)), n = p.eps.length, au = p.eps.filter(snd).length;
     app.innerHTML = `<section class="top"><button class="ib back" data-back aria-label="رجوع">${ICON.back}</button>${table(p)}<h1>${esc(p.title)}</h1>
         <p class="mut num">${count(n)} · ${long(p.eps.reduce((a, e) => a + e.d, 0))}${doneIn(p) ? ` · أنهيت ${doneIn(p)}` : ''}</p>
         <button class="pill num" data-v="${esc(nx.v)}">${ICON.play}${s?.p > 0 ? `أكمل الحلقة ${no} من ${fmt(s.p)}` : `شغّل الحلقة ${no}`}</button></section>
@@ -121,7 +125,7 @@ function render() {
 function tint() {
   document.documentElement.classList.toggle('night', !!(set.night || timer)); document.querySelector('meta[name=theme-color]').content = set.night || timer ? '#171512' : '#fdfaf0';
 }
-const shown = p => set.only && p.eps.some(e => e.a) ? p.eps.filter(e => e.a) : p.eps; // the "screen off" filter also decides what plays next
+const shown = p => set.only && p.eps.some(snd) ? p.eps.filter(snd) : p.eps; // the "screen off" filter also decides what plays next
 const opened = new Set(); // sections the listener opened or closed by hand
 function episodes(p, nx) {
   const rows = shown(p).map(e => { const i = p.eps.indexOf(e); return {e, i, h: epRow({p, e, i})}; }), ol = r => `<ol class="list">${r.map(x => x.h).join('')}</ol>`;
@@ -149,6 +153,8 @@ const scrolls = {}; let here = location.hash || '#home', went = 0;
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('back' in d) went ? history.back() : location.hash = '#home';
+  else if ('by' in d) { if (tab() === 'search') { who = d.by; if (!catsOf(who).includes(cat)) cat = ''; $('res').innerHTML = results(); } else { set.by = d.by; store(SET, set); render(); scrollTo(0, 0); } }
+  else if ('all' in d) { cat = d.all; who = chosen().id; q = ''; scrolls['#search'] = 0; location.hash = '#search'; }
   else if ('cat' in d) { cat = d.cat; render(); scrollTo(0, 0); }
   else if ('only' in d) { set.only = d.only; store(SET, set); render(); edges(); }
   else if ('tip' in d) { set.tip = 1; store(SET, set); render(); }
@@ -160,7 +166,7 @@ document.addEventListener('click', ev => {
 function mark(v) { const done = !isDone({v}); put(v, done ? {done: 1, p: 0} : {done: 0}); if (now?.e.v === v) { now.marked = done; finState(); } render(); }
 document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; $('res').innerHTML = results(); } });
 addEventListener('scroll', () => { scrolls[here] = scrollY; }, {passive: true});
-document.querySelectorAll('#tabs a').forEach(a => { a.onclick = () => { if (a.hash === (location.hash || '#home')) scrollTo({top: 0, behavior: 'smooth'}); else scrolls[a.hash] ||= 0; if (a.dataset.tab === 'search') cat = ''; }; });
+document.querySelectorAll('#tabs a').forEach(a => { a.onclick = () => { if (a.hash === (location.hash || '#home')) { if (a.hash === '#search') { cat = who = ''; render(); } scrollTo({top: 0, behavior: 'smooth'}); } else scrolls[a.hash] ||= 0; if (a.dataset.tab === 'search') cat = who = ''; }; });
 addEventListener('hashchange', () => { const y = scrolls[location.hash] || 0, prog = route(); here = location.hash || '#home'; went++; render(); scrollTo(0, prog ? 0 : y); if (prog && prog.eps.some(e => !e.a)) ytLoad().catch(() => {}); });
 
 /* ---------- playback engines: YouTube, or a plain audio file when an episode has one ---------- */
@@ -218,7 +224,7 @@ function play(v) {
   const x = byV.get(v); if (!x) return;
   save(); engine?.pause(); setPlaying(false);
   const old = now; now = {...x, armed: false, at: resumeAt(x.e), t0: Date.now(), tries: 0};
-  engine = x.e.a ? AUE : YTE; say(''); set.last = v; store(SET, set); face(); wait(true);
+  engine = x.e.a ? AUE : YTE; say(''); set.last = v; set.by = byOf(x.p).id; store(SET, set); face(); wait(true);
   if (old) refreshRow(old.e.v); refreshRow(v); media(); start(now.at);
   if (tab() === 'home' && !route()) { const y = scrollY; render(); scrollTo(0, y); } else tint();
   if (engine === YTE) setTimeout(() => { if (now?.e.v === v && !playing && !$('screen').hidden && engine === YTE && now.t0 && !now.armed) { wait(false); say('إن لم تبدأ الحلقة فاضغط على الفيديو نفسه مرة واحدة.'); } }, 5000);
@@ -233,7 +239,7 @@ function stage() {
 }
 const beside = n => { // behind a locked screen only audio can start, so a video episode is passed over (and stays unheard in the list)
   let l = shown(now.p), k = l.indexOf(now.e); if (k < 0) { l = now.p.eps; k = now.i; }
-  do k += n; while (document.hidden && l[k] && !l[k].a); return l[k];
+  do k += n; while (document.hidden && l[k] && !snd(l[k])); return l[k];
 };
 const edges = () => { if (!now) return; $('prev').disabled = !beside(-1); $('next').disabled = !beside(1); };
 const finState = () => $('fin').setAttribute('aria-pressed', !!prog[now.e.v]?.done);
@@ -357,7 +363,7 @@ function tickTimer() {
 /* ---------- lock screen ---------- */
 function media() {
   if (!('mediaSession' in navigator)) return; const M = navigator.mediaSession;
-  M.metadata = new MediaMetadata({title: now.e.t, artist: 'الشيخ سعيد الكملي', album: now.p.title, artwork: [{src: new URL(`covers/${now.p.id}.png`, location.href).href, sizes: '512x512', type: 'image/png'}]});
+  M.metadata = new MediaMetadata({title: now.e.t, artist: 'الشيخ ' + byOf(now.p).name, album: now.p.title, artwork: [{src: new URL(`covers/${now.p.id}.png`, location.href).href, sizes: '512x512', type: 'image/png'}]});
   const by = s => seek((now.armed ? engine.time() : now.at) + s), h = {play: () => playing || toggle(), pause: () => playing && toggle(), seekbackward: d => by(-(d.seekOffset || 15)), seekforward: d => by(d.seekOffset || 15), seekto: d => seek(d.seekTime), previoustrack: () => $('prev').click(), nexttrack: () => $('next').click()};
   for (const k in h) try { M.setActionHandler(k, h[k]); } catch {}
 }

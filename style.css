@@ -26,6 +26,8 @@ svg{width:24px;height:24px;fill:currentColor;display:block;flex:none}
 main{max-width:1080px;margin:auto;padding:0 20px calc(var(--tabs) + 110px)}
 h1{font-size:32px;font-weight:700;line-height:1.35;margin:0;text-wrap:balance}
 h2{font-size:21px;font-weight:700;line-height:1.4;margin:38px 0 14px}
+h2:has(button){display:flex;justify-content:space-between;align-items:center;margin:28px 0 4px}
+h2 button{min-height:44px;padding:0 4px;font-size:15px;font-weight:600;color:var(--mut)}
 .page{padding-top:calc(var(--safe-t) + 24px)}
 .page>h1{margin-bottom:16px}
 
@@ -62,7 +64,11 @@ h2{font-size:21px;font-weight:700;line-height:1.4;margin:38px 0 14px}
 
 /* first screen */
 .hero{padding-top:calc(var(--safe-t) + 18px);position:relative}
-.who{font-weight:600;font-size:16px;text-align:center}
+.who{display:flex;gap:4px;width:max-content;max-width:100%;margin:0 auto 14px;padding:4px;border-radius:99px;background:var(--soft);overflow-x:auto;scrollbar-width:none}
+.who::-webkit-scrollbar{display:none}
+.who button{flex:none;min-height:44px;padding:4px 18px;border-radius:99px;font-weight:600;font-size:15px;color:var(--mut)}
+.who [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#res .who{margin:18px 0 0}
 .hero .tt{width:min(330px,82vw,44dvh);margin:0 auto 10px}
 .hero .bt{text-align:center}
 .hero p{margin:0;color:var(--mut)}

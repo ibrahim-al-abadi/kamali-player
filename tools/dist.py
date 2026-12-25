@@ -3,7 +3,7 @@
 import hashlib, os, shutil, sys
 S = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); O = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else S + '/dist')
 shutil.rmtree(O, ignore_errors=True); os.makedirs(O); h = hashlib.sha256()
-for f in ['index.html', 'style.css', 'data.js', 'art.js', 'app.js', 'manifest.webmanifest', 'sw.js']:
+for f in ['index.html', 'style.css', 'data.js', 'maghamsi.js', 'art.js', 'app.js', 'manifest.webmanifest', 'sw.js']:
     shutil.copy(f'{S}/{f}', O); h.update(open(f'{S}/{f}', 'rb').read())
 for d in ('fonts', 'icons', 'covers', 'splash'):
     shutil.copytree(f'{S}/{d}', f'{O}/{d}'); [h.update(open(f'{S}/{d}/{f}', 'rb').read()) for f in sorted(os.listdir(f'{S}/{d}'))]
