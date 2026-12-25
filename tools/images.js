@@ -6,7 +6,7 @@ const PHONES = [[375, 667, 2], [375, 812, 3], [390, 844, 3], [393, 852, 3], [402
   const b = await chromium.launch(), p = await b.newPage(), file = f => fs.readFileSync(path.join(D, f), 'utf8');
   const css = file('style.css').replace(/url\((fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(D, f)).toString('base64')})`);
   await p.setContent(`<html lang="ar" dir="rtl"><style>${css} body{min-height:0;overflow:hidden}</style><body></body></html>`);
-  await p.addScriptTag({content: `const esc = s => s;` + file('data.js') + ';' + file('maghamsi.js') + ';' + file('art.js').replace("'use strict';", '') + `;
+  await p.addScriptTag({content: `const esc = s => s;` + file('data.js') + ';' + ['maghamsi', 'nabulsi', 'shaarawi', 'ayman'].map(f => file(f + '.js')).join(';') + ';' + file('art.js').replace("'use strict';", '') + `;
     // the app's mark: a record on the turntable, play sign on its label
     window.mark = (w, h, size, dx) => { document.body.innerHTML = '<div style="width:' + w + 'px;height:' + h + 'px;display:grid;place-items:center;background:#fdfaf0"><div style="width:' + size + 'px;translate:' + dx + 'px ' + size * -.03 + 'px">' + table(PROGRAMS.find(p => p.id === 'sira')) + '</div></div>';
       const l = document.querySelector('.lab'); l.style.cssText = 'width:44%;display:grid;grid-template-rows:none;place-items:center;padding:0;animation:none'; l.innerHTML = '<svg viewBox="0 0 24 24" style="width:58%;height:58%"><path d="M8 5.500v13L18.500 12z" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg>'; document.querySelector('.swing').style.transition = 'none'; aim(document.querySelector('.tt'), .25); };

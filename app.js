@@ -1,5 +1,5 @@
 'use strict';
-/* PROGRAMS (data.js, then maghamsi.js adds its own): [{id,by?:sheikh,title,cat,desc,topics:[],eps:[{v:key,t:title,d:seconds,a?:'item/file' on archive.org,
+/* PROGRAMS (data.js, then the other sheikhs' files add their own): [{id,by?:sheikh,title,cat,desc,topics:[],eps:[{v:key,t:title,d:seconds,a?:'item/file' on archive.org (left out when v names it),
    n?:original number,s?:section}]}]
    v is a YouTube id, or 'ia:item/file' when the episode exists only on archive.org.
    Progress is stored per video id, so regrouping programs later never loses it. Never rename KEY. */
@@ -17,7 +17,7 @@ const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = s/3600|0, m = 
 const long = s => { const h = Math.floor(s/3600), m = Math.round(s%3600/60); return h ? `${h} س ${m ? m + ' د' : ''}` : `${m} د`; };
 const count = n => n === 1 ? 'حلقة واحدة' : n === 2 ? 'حلقتان' : n % 100 >= 3 && n % 100 <= 10 ? `${n} حلقات` : `${n} حلقة`;
 const norm = s => s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
-const byV = new Map(); PROGRAMS.forEach(p => p.eps.forEach((e, i) => byV.set(e.v, {p, e, i})));
+const byV = new Map(); PROGRAMS.forEach(p => p.eps.forEach((e, i) => { if (!e.a && e.v.startsWith('ia:')) e.a = e.v.slice(3); byV.set(e.v, {p, e, i}); }));
 const isYT = e => !e.v.startsWith('ia:'), numOf = (e, i) => e.n || i + 1;
 const audioUrl = e => 'https://archive.org/download/' + e.a.split('/').map(encodeURIComponent).join('/');
 const snd = e => !!e.a && !/\.mp4$/i.test(e.a); // plays behind a locked screen: an iPhone stops anything that carries a picture, an mp4 too
@@ -41,7 +41,7 @@ async function lookForAudio() {
 let q = '', cat = '', who = ''; // who: the sheikh a search is limited to
 const CLIPS = 'مقاطع قصيرة', mine = id => PROGRAMS.filter(p => !id || byOf(p).id === id), catsOf = id => [...new Set(mine(id).map(p => p.cat))];
 const chosen = () => SHEIKHS.find(s => s.id === set.by) || SHEIKHS[0];
-const pick = (on, all) => `<div class="who" role="group" aria-label="الشيخ">${[...(all ? [{id: '', name: 'الكل'}] : []), ...SHEIKHS].map(s => `<button data-by="${s.id}" aria-pressed="${s.id === on}">${esc(s.name)}</button>`).join('')}</div>`;
+const pick = (on, all) => `<div class="who" role="group" aria-label="الشيخ">${[...(all ? [{id: '', name: 'الكل'}] : []), ...SHEIKHS].map(s => `<button data-by="${s.id}" aria-pressed="${s.id === on}" aria-label="${esc(s.name)}">${esc(s.short || s.name)}</button>`).join('')}</div>`;
 const route = () => { const m = location.hash.match(/^#p-(.+)$/); return m && PROGRAMS.find(p => p.id === decodeURIComponent(m[1])); };
 const tab = () => ['search', 'me'].find(t => location.hash === '#' + t) || 'home';
 const doneIn = p => p.eps.filter(isDone).length, isClip = p => p.cat === CLIPS;
@@ -102,6 +102,8 @@ function me() {
     <button class="line" data-night aria-pressed="${!!set.night}">${set.night ? 'الوضع النهاري' : 'الوضع الليلي'}</button><button class="line" data-bak>نقل التقدّم إلى جهاز آخر</button>
     <p class="mut foot">الحلقات ملفات صوتية من أرشيف الإنترنت، وتعمل والشاشة مغلقة. أما المعلّمة بكلمة «فيديو» فيوقفها الآيفون عند قفل الشاشة، ومعظمها من يوتيوب. ويبحث التطبيق كل يوم عن نسخ صوتية لدروس الشيخ الكملي منها. التطبيق شخصي وغير رسمي.</p></div>`;
 }
+// the chosen sheikh stays in view in the switch
+const mid = () => document.querySelectorAll('.who [aria-pressed=true]').forEach(b => { const w = b.parentElement; w.scrollLeft += b.getBoundingClientRect().left + b.offsetWidth / 2 - w.getBoundingClientRect().left - w.offsetWidth / 2; });
 function render() {
   const p = route(), app = $('app'), t = tab();
   document.querySelectorAll('#tabs a').forEach(a => { const on = !p && a.dataset.tab === t; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -119,6 +121,7 @@ function render() {
     if ($('q').value !== q) $('q').value = q; $('res').innerHTML = results();
   } else if (t === 'me') app.innerHTML = me();
   else { app.innerHTML = home().h; heroState(); }
+  mid();
   document.title = p ? p.title : 'الكملي'; tint();
 }
 // Night look: chosen by hand, or on while the sleep timer runs.
@@ -133,7 +136,7 @@ function episodes(p, nx) {
   const g = new Map(); rows.forEach(x => g.set(x.e.s, [...(g.get(x.e.s) || []), x]));
   return [...g].map(([s, r]) => {
     const d = r.filter(x => isDone(x.e)).length, k = p.id + '/' + s, on = r.some(x => x.e === nx || x.e.v === now?.e.v);
-    return `<details class="sec ${d === r.length ? 'done' : ''}" data-k="${esc(k)}" ${on !== opened.has(k) ? 'open' : ''}><summary><b>${esc(s)}</b><span class="mut num">${d ? `أنهيت ${d} من ${r.length}` : `${numOf(r[0].e, r[0].i)}–${numOf(r.at(-1).e, r.at(-1).i)}`}</span></summary>${ol(r)}</details>`;
+    return `<details class="sec ${d === r.length ? 'done' : ''}" data-k="${esc(k)}" ${on !== opened.has(k) ? 'open' : ''}><summary><b>${esc(s)}</b><span class="mut num">${d ? `أنهيت ${d} من ${r.length}` : `${count(r.length)}`}</span></summary>${on !== opened.has(k) ? ol(r) : ''}</details>`;
   }).join('');
 }
 // The most recently heard unfinished episode, else the first one not finished.
@@ -148,12 +151,13 @@ function refreshRow(v) { // cheap update while playing, keeps focus and scroll
     const n = t.firstElementChild; li.replaceWith(n); if (sel) n.querySelector(sel).focus();
   });
 }
-document.addEventListener('click', ev => { const k = ev.target.closest('summary')?.parentElement.dataset.k; if (k) opened.has(k) ? opened.delete(k) : opened.add(k); });
+document.addEventListener('click', ev => { const s = ev.target.closest('summary')?.parentElement, k = s?.dataset.k; if (!k) return; opened.has(k) ? opened.delete(k) : opened.add(k);
+  if (!s.querySelector('ol')) { const p = route(), f = document.createElement('div'); f.innerHTML = episodes(p, nextUp(p)); s.append(f.querySelector(`[data-k="${CSS.escape(k)}"] ol`)); } }); // a long series is drawn section by section
 const scrolls = {}; let here = location.hash || '#home', went = 0;
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('back' in d) went ? history.back() : location.hash = '#home';
-  else if ('by' in d) { if (tab() === 'search') { who = d.by; if (!catsOf(who).includes(cat)) cat = ''; $('res').innerHTML = results(); } else { set.by = d.by; store(SET, set); render(); scrollTo(0, 0); } }
+  else if ('by' in d) { if (tab() === 'search') { who = d.by; if (!catsOf(who).includes(cat)) cat = ''; $('res').innerHTML = results(); mid(); } else { set.by = d.by; store(SET, set); render(); scrollTo(0, 0); } }
   else if ('all' in d) { cat = d.all; who = chosen().id; q = ''; scrolls['#search'] = 0; location.hash = '#search'; }
   else if ('cat' in d) { cat = d.cat; render(); scrollTo(0, 0); }
   else if ('only' in d) { set.only = d.only; store(SET, set); render(); edges(); }
@@ -363,7 +367,7 @@ function tickTimer() {
 /* ---------- lock screen ---------- */
 function media() {
   if (!('mediaSession' in navigator)) return; const M = navigator.mediaSession;
-  M.metadata = new MediaMetadata({title: now.e.t, artist: 'الشيخ ' + byOf(now.p).name, album: now.p.title, artwork: [{src: new URL(`covers/${now.p.id}.png`, location.href).href, sizes: '512x512', type: 'image/png'}]});
+  M.metadata = new MediaMetadata({title: now.e.t, artist: `${byOf(now.p).call || 'الشيخ'} ${byOf(now.p).name}`, album: now.p.title, artwork: [{src: new URL(`covers/${now.p.id}.png`, location.href).href, sizes: '512x512', type: 'image/png'}]});
   const by = s => seek((now.armed ? engine.time() : now.at) + s), h = {play: () => playing || toggle(), pause: () => playing && toggle(), seekbackward: d => by(-(d.seekOffset || 15)), seekforward: d => by(d.seekOffset || 15), seekto: d => seek(d.seekTime), previoustrack: () => $('prev').click(), nexttrack: () => $('next').click()};
   for (const k in h) try { M.setActionHandler(k, h[k]); } catch {}
 }

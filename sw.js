@@ -1,6 +1,6 @@
 /* Keeps the app itself on the phone so it opens at once, also offline. The lessons are never stored: they stream.
    tools/dist.py replaces dev with a hash of the files, so each new version is fetched whole and swapped in together. */
-const V = 'kamali-dev', SHELL = ['./', 'style.css', 'data.js', 'maghamsi.js', 'art.js', 'app.js', ...['arabic', 'latin'].flatMap(s => [400, 600, 700].map(w => `fonts/plex-${s}-${w}.woff2`)), 'manifest.webmanifest', 'icons/180.png', 'icons/192.png'];
+const V = 'kamali-dev', SHELL = ['./', 'style.css', 'data.js', 'maghamsi.js', 'nabulsi.js', 'shaarawi.js', 'ayman.js', 'art.js', 'app.js', ...['arabic', 'latin'].flatMap(s => [400, 600, 700].map(w => `fonts/plex-${s}-${w}.woff2`)), 'manifest.webmanifest', 'icons/180.png', 'icons/192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('kamali-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

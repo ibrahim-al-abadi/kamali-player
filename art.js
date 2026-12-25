@@ -2,7 +2,8 @@
 /* The look: every programme is a record with its own label colour, in a plain sleeve that carries its title.
    On the turntable the arm stands where the needle would be: it moves from the rim to the label as the episode advances. */
 // The sheikhs, in the order of the switch on the first screen. A programme names its own in `by`; the first is meant when it has none.
-const SHEIKHS = [{id: 'kamali', name: 'سعيد الكملي', first: 'sira'}, {id: 'maghamsi', name: 'صالح المغامسي', first: 'mg-durus'}];
+const SHEIKHS = [{id: 'kamali', short: 'الكملي', name: 'سعيد الكملي', first: 'sira'}, {id: 'maghamsi', short: 'المغامسي', name: 'صالح المغامسي', first: 'mg-durus'}, {id: 'nabulsi', call: 'الدكتور', short: 'النابلسي', name: 'محمد راتب النابلسي', first: 'nb-tafsir'},
+  {id: 'shaarawi', short: 'الشعراوي', name: 'محمد متولي الشعراوي', first: 'sh-khawatir'}, {id: 'ayman', call: 'المهندس', short: 'م. أيمن', name: 'أيمن عبد الرحيم', first: 'ay-wai'}];
 const byOf = p => SHEIKHS.find(s => s.id === p.by) || SHEIKHS[0];
 const LABELS = [['#d93f24', '#fff'], ['#e3a92b', '#161616'], ['#2450a8', '#fff'], ['#eab2aa', '#161616'], ['#1f6a70', '#fff'], ['#d9c7a0', '#161616'], ['#7c2230', '#fff'], ['#9cc6de', '#161616']];
 const styleOf = p => { const [c, i] = LABELS[p.id === 'sira' ? 0 : (PROGRAMS.indexOf(p) * 3 + 2) % 8]; return {c, i}; };
